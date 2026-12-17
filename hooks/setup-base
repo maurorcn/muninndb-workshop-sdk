@@ -1,0 +1,12 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+set -euo pipefail
+
+apt-get update
+eatmydata apt-get install curl ca-certificates
+
+cat <<EOF >/etc/profile.d/muninndb.sh
+export PATH="$SDK/bin:\$PATH"
+EOF

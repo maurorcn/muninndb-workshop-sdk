@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+name: muninndb
+adopt-info: muninn
+base: ubuntu@24.04
+title: MuninnDB
+summary: Cognitive memory database for AI agents with REST, gRPC, MCP and UI
+description: |
+  This SDK provides MuninnDB, a cognitive memory database for AI agents: the
+  single-binary daemon muninn with REST, gRPC, MBP, MCP and web UI endpoints,
+  and its CLI. Data under ~/.muninn is persisted on the host to keep
+  memories, vaults and settings across workshop updates.
+license: BUSL-1.1
+source-code: https://github.com/scrypster/muninndb
+website: https://muninndb.com
+issues: https://github.com/scrypster/muninndb/issues
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+  arm64:
+    build-on: [amd64]
+    build-for: [arm64]
+
+plugs:
+  data:
+    interface: mount
+    workshop-target: /home/workshop/.muninn
+    mode: 0o700
+
+slots:
+  muninn-api:
+    interface: tunnel
+    endpoint: 127.0.0.1:8475
+  muninn-ui:
+    interface: tunnel
+    endpoint: 127.0.0.1:8476
+  muninn-mcp:
+    interface: tunnel
+    endpoint: 127.0.0.1:8750
+  muninn-grpc:
+    interface: tunnel
+    endpoint: 127.0.0.1:8477
+  muninn-mbp:
+    interface: tunnel
+    endpoint: 127.0.0.1:8474
+
+parts:
+  muninn:
+    plugin: nil
+    build-packages:
+      - curl
+      - ca-certificates
+    override-pull: |
+      VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
+      craftctl set version="$VERSION"
+      TAG="v${VERSION}"
+      ASSET="muninn-linux-${CRAFT_ARCH_BUILD_FOR}"
+      BASE_URL="https://github.com/scrypster/muninndb/releases/download/${TAG}"
+      curl -fsSL "${BASE_URL}/checksums.txt" -o "$CRAFT_PART_SRC/checksums.txt"
+      expected=$(awk -v asset="$ASSET" '$2 == asset { print $1 }' "$CRAFT_PART_SRC/checksums.txt")
+      if [ -z "$expected" ]; then
+        echo "no checksum for $ASSET in ${TAG}/checksums.txt" >&2
+        exit 1
+      fi
+      curl -fsSL "${BASE_URL}/${ASSET}" -o "$CRAFT_PART_SRC/${ASSET}"
+      printf '%s  %s\n' "$expected" "$ASSET" |
+        (cd "$CRAFT_PART_SRC" && sha256sum -c -)
+    override-build: |
+      install -Dm755 "$CRAFT_PART_SRC/muninn-linux-${CRAFT_ARCH_BUILD_FOR}" \
+        "$CRAFT_PART_INSTALL/bin/muninn"
+  services:
+    plugin: dump
+    source: services
+    source-type: local

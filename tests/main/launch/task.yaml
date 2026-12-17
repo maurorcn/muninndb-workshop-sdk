@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+summary: Launch a workshop with the muninndb SDK and verify setup
+
+prepare: |
+  envsubst '${BASE}' < workshop.yaml.in > workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  EXPECTED_REGEX="${EXPECTED_VERSION//./\\.}"
+  workshop exec -- bash -lc 'muninn version' | MATCH "v?${EXPECTED_REGEX}"
+  workshop exec -- bash -lc 'systemctl --user is-enabled muninndb' | MATCH '^enabled$'
+  workshop exec -- bash -lc 'systemctl --user is-active muninndb' | MATCH '^active$'
+  workshop exec -- bash -lc 'curl -fsS http://127.0.0.1:8750/mcp/health' | MATCH '"status"'
+  workshop info | MATCH 'status:\s+ready'
+
+debug: |
+  workshop exec -- bash -lc 'echo PATH=$PATH; systemctl --user status muninndb --no-pager' || true
+  workshop info || true

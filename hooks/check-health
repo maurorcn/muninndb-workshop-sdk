@@ -1,0 +1,17 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+set -euo pipefail
+
+if ! output=$(curl -fsS -m 4 http://127.0.0.1:8750/mcp/health 2>&1); then
+  workshopctl set-health waiting "$output"
+  exit 0
+fi
+
+if ! grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' <<<"$output"; then
+  workshopctl set-health waiting --code=unhealthy "unexpected MCP health response: $output"
+  exit 0
+fi
+
+workshopctl set-health okay

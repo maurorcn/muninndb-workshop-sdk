@@ -1,0 +1,10 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+set -euo pipefail
+
+install -D --mode=644 --target-directory "$HOME/.config/systemd/user" \
+  "$SDK/muninndb.service"
+systemctl --user daemon-reload
+systemctl --user enable --now muninndb

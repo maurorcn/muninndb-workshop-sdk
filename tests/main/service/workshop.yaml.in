@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+name: test-muninndb
+base: ${BASE}
+sdks:
+  - name: try-muninndb
+  - name: system
+    plugs:
+      muninn-api:
+        interface: tunnel
+        endpoint: localhost:8475
+      muninn-ui:
+        interface: tunnel
+        endpoint: localhost:8476
+      muninn-mcp:
+        interface: tunnel
+        endpoint: localhost:8750

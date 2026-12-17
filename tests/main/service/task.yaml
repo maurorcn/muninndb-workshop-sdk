@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+summary: The service answers on the REST, UI and MCP tunnel ports
+
+prepare: |
+  envsubst '${BASE}' < workshop.yaml.in > workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:8475/api/health | MATCH '"status"'
+  curl -fsS http://localhost:8750/mcp/health | MATCH '"status"[[:space:]]*:[[:space:]]*"ok"'
+  test "$(curl -fsS -o /dev/null -w '%{http_code}' http://localhost:8476/)" = "200"
+  curl -fsS -X POST http://localhost:8750/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"spread","version":"1"}}}' | MATCH '"serverInfo"'
+
+debug: |
+  workshop connections --all || true
+  workshop exec -- bash -lc 'systemctl --user status muninndb --no-pager; journalctl --user -u muninndb --no-pager -n 30' || true

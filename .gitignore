@@ -1,0 +1,9 @@
+# sdkcraft build artifacts
+*.sdk
+
+# spread reuse state
+tests/.spread-reuse.yaml
+tests/.craft-spread-*/
+
+# local agent state
+.commandcode/

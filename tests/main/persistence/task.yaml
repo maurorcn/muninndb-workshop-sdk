@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 maurorcn
+
+summary: Memories and the data mount survive a refresh
+
+prepare: |
+  envsubst '${BASE}' < workshop.yaml.in > workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  workshop exec -- bash -lc 'echo persisted > "$HOME/.muninn/persistence-marker"'
+  workshop exec -- bash -lc 'curl -fsS -X POST http://127.0.0.1:8475/api/engrams -H "Content-Type: application/json" -d "{\"concept\":\"persisted memory\",\"content\":\"A persisted memory about idempotency keys\"}" >/dev/null'
+  sed -i '1a memory: 2GiB' workshop.yaml
+  workshop refresh
+  workshop exec -- bash -lc 'cat "$HOME/.muninn/persistence-marker"' | MATCH '^persisted$'
+  for i in $(seq 1 10); do
+    out=$(workshop exec -- bash -lc 'curl -fsS "http://127.0.0.1:8475/api/engrams?q=idempotency&vault=default"' || true)
+    if printf '%s' "$out" | grep -q 'persisted memory'; then break; fi
+    sleep 1
+  done
+  printf '%s' "$out" | MATCH 'persisted memory'
+
+debug: |
+  workshop exec -- bash -lc 'journalctl --user -u muninndb --no-pager -n 20' || true
